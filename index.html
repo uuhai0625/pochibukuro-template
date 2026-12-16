@@ -8,7 +8,7 @@
     var isLocalDev = ['localhost', '127.0.0.1', ''].includes(location.hostname);
     if (isLocalDev) return;
     try { if (/[?&]no_ga=0/.test(location.search)) localStorage.removeItem('no_ga'); if (/[?&]no_ga=1/.test(location.search)) localStorage.setItem('no_ga', '1'); if (localStorage.getItem('no_ga') === '1') return; } catch (e) {}
-    var gaQ = new URLSearchParams(location.search); if (gaQ.get('obs') === '1' || gaQ.get('no_ga') === '1') return;
+    var gaQ = new URLSearchParams(location.search); if (gaQ.get('obs') === '1' || gaQ.get('panel') === '1' || gaQ.get('no_ga') === '1') return;
     var s = document.createElement('script');
     s.async = true;
     s.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
@@ -208,6 +208,7 @@
       <button type="button" class="btn primary" id="printBtn">家のプリンターで印刷</button>
       <button type="button" class="btn" id="pngBtn">画像で保存(コンビニ印刷にも)</button>
     </div>
+    <p class="no-print" id="next-steps" style="margin:.75rem 0 0;text-align:center">中身の金額に迷ったら → <a href="https://uuhai0625.github.io/life-event-calculators/otoshidama/" data-next="otoshidama" target="_blank" rel="noopener" style="display:inline-block;padding:.6rem 0">お年玉の相場(年齢別・無料)</a></p>
     <ol class="steps">
       <li>A4の紙に、倍率「100%」(「用紙に合わせる」はオフ)で印刷します。お金が透けないよう、プリンターが対応する範囲で厚めの紙(マット紙など)がおすすめです。</li>
       <li>外側の実線(—)をはさみで切ります。</li>
@@ -590,6 +591,7 @@
   }
   var busy = false, printUrls = [];
   function clearPrint() { printUrls.forEach(function (u) { URL.revokeObjectURL(u); }); printUrls = []; $("printArea").textContent = ""; document.body.classList.remove("printing"); }
+  document.addEventListener("click", function (e) { var a = e.target && e.target.closest ? e.target.closest("#next-steps a[data-next]") : null; if (a) track("next_tool_click", { target: a.getAttribute("data-next") }); });
   $("printBtn").addEventListener("click", function () {
     if (busy) return; busy = true; clearPrint();
     var C = conf(), PW = C.Z.page[0], PH = C.Z.page[1];
@@ -681,7 +683,9 @@
     var els = document.querySelectorAll('[role="status"], [role="alert"], [aria-live]');
     for (var i = 0; i < els.length; i++) {
       if (pro.contains(els[i]) || !els[i].offsetParent) continue;
-      if (/ください|できません|できませんでした|失敗|ありません|エラー/.test(els[i].textContent)) return true;
+      var tx = els[i].textContent;
+      // 「保存しました。…ください」のような成功の案内は失敗に数えない(2026-12-02、成功時に案内が出ていなかった)
+      if (/できません|できませんでした|失敗|エラー/.test(tx) || (/ください|ありません/.test(tx) && !/しました|完了/.test(tx))) return true;
     }
     return false;
   }
